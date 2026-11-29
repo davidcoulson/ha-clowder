@@ -166,6 +166,11 @@ def _register_reload_code(hass: HomeAssistant) -> None:
         hass.data["clowder_reloading"] = True
         try:
             await _do_reload()
+        except Exception as err:
+            _fire_hot_reload(hass, call, False, str(err))
+            raise
+        else:
+            _fire_hot_reload(hass, call, True)
         finally:
             hass.data.pop("clowder_reloading", None)
 
@@ -209,6 +214,17 @@ def _register_reload_code(hass: HomeAssistant) -> None:
 
 
 _CODE_VERSION = json.loads((Path(__file__).parent / "manifest.json").read_text())["version"]
+
+
+def _fire_hot_reload(
+    hass: HomeAssistant, call: ServiceCall, ok: bool, error: str | None = None
+) -> None:
+    """The hot_reload event every integration with ha-hot-reload fires, so one automation can
+    notify about all of them. The version is the code running now: this module is the new one
+    after a reload, the old one after a rollback."""
+    running = getattr(sys.modules.get(__name__), "_CODE_VERSION", _CODE_VERSION)
+    data = {"domain": DOMAIN, "ok": ok, "version": running, "error": error}
+    hass.bus.async_fire("hot_reload", data, context=call.context)
 
 
 def _code_signature() -> str | None:

@@ -21,10 +21,14 @@ from custom_components.clowder.const import DOMAIN
 async def test_reload_code_replaces_the_modules(hass, entry) -> None:
     old = {n: m for n, m in sys.modules.items() if n.startswith("custom_components.clowder")}
     assert hass.services.has_service(DOMAIN, "reload_code")
+    events = []
+    hass.bus.async_listen("hot_reload", lambda event: events.append(event.data))
 
     await hass.services.async_call(DOMAIN, "reload_code", {}, blocking=True)
     await hass.async_block_till_done()
 
+    version = sys.modules["custom_components.clowder"]._CODE_VERSION
+    assert events == [{"domain": DOMAIN, "ok": True, "version": version, "error": None}]
     assert entry.state is ConfigEntryState.LOADED
     assert sys.modules["custom_components.clowder"] is not old["custom_components.clowder"]
     const = "custom_components.clowder.const"
@@ -51,8 +55,14 @@ async def test_reload_code_reports_failures(hass, entry, target, result) -> None
             return real(name, *a, **k)
 
         kwargs = {"new": kwargs_wrapper}
-    with patch.object(target, result, **kwargs), pytest.raises(HomeAssistantError):
+    events = []
+    hass.bus.async_listen("hot_reload", lambda event: events.append(event.data))
+    with patch.object(target, result, **kwargs), pytest.raises(HomeAssistantError) as raised:
         await hass.services.async_call(DOMAIN, "reload_code", {}, blocking=True)
+    await hass.async_block_till_done()
+    [event] = events
+    assert event["domain"] == DOMAIN and event["ok"] is False
+    assert event["error"] == str(raised.value)
     # the action survives a failed reload, so it can be called again once the code is fixed
     assert hass.services.has_service(DOMAIN, "reload_code")
 
