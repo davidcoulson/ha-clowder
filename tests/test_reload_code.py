@@ -297,9 +297,15 @@ async def test_a_failed_rollback_says_to_restart(hass, entry):
 
 
 async def test_overlapping_reloads_are_refused(hass, entry):
+    events = []
+    hass.bus.async_listen("hot_reload", lambda event: events.append(event.data))
     hass.data["clowder_reloading"] = True
     with pytest.raises(HomeAssistantError, match="already reloading"):
         await hass.services.async_call(DOMAIN, "reload_code", {}, blocking=True)
+    await hass.async_block_till_done()
+    assert [(e["ok"], e["error"]) for e in events] == [
+        (False, "Clowder is already reloading its code")
+    ]
     hass.data.pop("clowder_reloading")
     await hass.services.async_call(DOMAIN, "reload_code", {}, blocking=True)
     assert "clowder_reloading" not in hass.data

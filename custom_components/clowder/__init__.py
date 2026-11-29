@@ -162,7 +162,9 @@ def _register_reload_code(hass: HomeAssistant) -> None:
     async def _reload_code(call: ServiceCall) -> None:
         # A plain hass.data key: a module-level flag would be lost in the module swap.
         if hass.data.get("clowder_reloading"):
-            raise HomeAssistantError("Clowder is already reloading its code")
+            busy = HomeAssistantError("Clowder is already reloading its code")
+            _fire_hot_reload(hass, call, False, str(busy))
+            raise busy
         hass.data["clowder_reloading"] = True
         try:
             await _do_reload()
