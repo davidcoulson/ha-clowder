@@ -18,8 +18,10 @@ from custom_components import clowder
 from custom_components.clowder.const import DOMAIN
 
 
-async def test_reload_code_replaces_the_modules(hass, entry) -> None:
+async def test_reload_code_replaces_the_modules(hass, entry, monkeypatch) -> None:
     old = {n: m for n, m in sys.modules.items() if n.startswith("custom_components.clowder")}
+    # the running code reports itself as the previous version
+    monkeypatch.setattr(old["custom_components.clowder"], "_CODE_VERSION", "0.0.1")
     assert hass.services.has_service(DOMAIN, "reload_code")
     events = []
     hass.bus.async_listen("hot_reload", lambda event: events.append(event.data))
@@ -28,7 +30,15 @@ async def test_reload_code_replaces_the_modules(hass, entry) -> None:
     await hass.async_block_till_done()
 
     version = sys.modules["custom_components.clowder"]._CODE_VERSION
-    assert events == [{"domain": DOMAIN, "ok": True, "version": version, "error": None}]
+    assert events == [
+        {
+            "domain": DOMAIN,
+            "ok": True,
+            "version": version,
+            "previous_version": "0.0.1",
+            "error": None,
+        }
+    ]
     assert entry.state is ConfigEntryState.LOADED
     assert sys.modules["custom_components.clowder"] is not old["custom_components.clowder"]
     const = "custom_components.clowder.const"
