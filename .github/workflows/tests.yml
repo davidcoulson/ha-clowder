@@ -16,21 +16,8 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Home Assistant 2025.6 (oldest tested)
-            python: "3.13"
-            requirements: requirements_test_oldest.txt
-          - name: Home Assistant 2026.11 (newest)
-            python: "3.14"
-            requirements: requirements_test.txt
-          - name: Home Assistant 2026.12 (beta)
-            python: "3.14"
-            requirements: requirements_test_beta.txt
-    name: ${{ matrix.name }}
+    name: Home Assistant 2026.12
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uvx --python ${{ matrix.python }} --with-requirements ${{ matrix.requirements }} pytest
+      - run: uvx --python 3.14 --with-requirements requirements_test.txt pytest

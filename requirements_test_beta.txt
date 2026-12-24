@@ -1,3 +1,0 @@
-pytest-homeassistant[bluetooth]==2026.12.0b2  # Home Assistant 2026.12.0b2, the current beta
-home-assistant-frontend  # the cards are registered with the frontend
-pytest-cov

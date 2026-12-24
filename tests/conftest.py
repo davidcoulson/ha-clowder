@@ -4,20 +4,11 @@ from __future__ import annotations
 
 import pytest
 from homeassistant.helpers import device_registry as dr
-
-# The tests import these from here, so they run on either harness.
-try:  # Home Assistant's own harness, from 2026.11
-    from pytest_homeassistant.common import (  # noqa: F401
-        MockConfigEntry,
-        async_fire_time_changed,
-        async_mock_service,
-    )
-except ImportError:  # the community one, for older versions
-    from pytest_homeassistant_custom_component.common import (  # noqa: F401
-        MockConfigEntry,
-        async_fire_time_changed,
-        async_mock_service,
-    )
+from pytest_homeassistant.common import (  # noqa: F401
+    MockConfigEntry,
+    async_fire_time_changed,
+    async_mock_service,
+)
 
 from custom_components.clowder.const import DOMAIN
 

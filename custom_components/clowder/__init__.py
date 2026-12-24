@@ -18,6 +18,7 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.service import async_register_admin_service
+from homeassistant.helpers.translation import async_invalidate_translations
 from homeassistant.loader import (
     BASE_PRELOAD_PLATFORMS,
     DATA_CUSTOM_COMPONENTS,
@@ -25,21 +26,6 @@ from homeassistant.loader import (
     async_get_custom_components,
     async_get_integration,
 )
-
-try:
-    from homeassistant.helpers.translation import async_invalidate_translations
-except ImportError:  # Home Assistant before 2026.11
-    from homeassistant.helpers.translation import _async_get_translations_cache
-
-    def async_invalidate_translations(hass: HomeAssistant, integrations: set[str]) -> None:
-        """Forget the names read from translations, so the next use reads the files again."""
-        data = _async_get_translations_cache(hass).cache_data
-        for loaded in data.loaded.values():
-            loaded.difference_update(integrations)
-        for categories in data.cache.values():
-            for components in categories.values():
-                for domain in integrations:
-                    components.pop(domain, None)
 
 from .const import DOMAIN
 from .hub import ClowderHub
