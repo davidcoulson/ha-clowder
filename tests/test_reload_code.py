@@ -13,6 +13,7 @@ from homeassistant.config_entries import ConfigEntries, ConfigEntryState
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.loader import async_get_integration, async_get_loaded_integration
 
 from custom_components import clowder
 from custom_components.clowder.const import DOMAIN
@@ -438,3 +439,40 @@ async def test_a_late_setup_error_leaves_no_new_entities(hass, entry):
     assert entry.state is ConfigEntryState.LOADED
     assert set(hass.states.async_entity_ids()) == before
     assert len(er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)) >= 1
+
+
+async def reload_and_settle(hass) -> None:
+    await hass.services.async_call(DOMAIN, "reload_code", blocking=True)
+    await hass.async_block_till_done()
+
+
+async def test_reload_replaces_the_integration_record(hass, entry):
+    old = await async_get_integration(hass, DOMAIN)
+    await reload_and_settle(hass)
+    assert await async_get_integration(hass, DOMAIN) is not old
+
+
+async def test_a_rollback_keeps_the_running_integration_record(hass, entry, monkeypatch):
+    running = async_get_loaded_integration(hass, DOMAIN)
+
+    def fail(_package):
+        raise ImportError("broken update")
+
+    monkeypatch.setattr(sys.modules["custom_components.clowder"], "_import_code", fail)
+    with pytest.raises(HomeAssistantError, match="previous code is running"):
+        await reload_and_settle(hass)
+    assert entry.state is ConfigEntryState.LOADED
+    assert async_get_loaded_integration(hass, DOMAIN) is running
+
+
+async def test_reload_refuses_when_the_domain_is_not_rescanned(hass, entry):
+    async def none_found(_hass):
+        return {}
+
+    package = sys.modules["custom_components.clowder"]
+    with (
+        patch.object(package, "async_get_custom_components", none_found),
+        pytest.raises(HomeAssistantError, match="does not accept the files"),
+    ):
+        await reload_and_settle(hass)
+    assert entry.state is ConfigEntryState.LOADED
