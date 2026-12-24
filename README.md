@@ -43,7 +43,7 @@ covers every box, or a heads-up when visits per day suddenly jump.
 - A robot config that tells the package which cat it was, for example from a collar tag. The
   [Clowder guide](https://github.com/davidcoulson/esphome-litter-robot/blob/main/docs/Litter%20Robot%204/Clowder.md)
   in the firmware repository walks through it.
-- Home Assistant 2025.1 or newer, and [HACS](https://hacs.xyz/).
+- Home Assistant 2026.12 or newer, and [HACS](https://hacs.xyz/).
 
 ## Install
 
@@ -183,8 +183,5 @@ Robots also fire `esphome.clowder_hello` when they connect (`node`, `robot`,
 uvx --python 3.14 --with-requirements requirements_test.txt pytest
 uvx ruff check . && uvx ruff format --check .
 ```
-
-`requirements_test_beta.txt` tests the current Home Assistant beta, and
-`--python 3.13 --with-requirements requirements_test_oldest.txt` tests 2025.6.
 
 </details>
