@@ -7,6 +7,7 @@ addopts = "-p no:respx --cov=custom_components.clowder --cov-report=term-missing
 
 [tool.coverage.run]
 branch = true
+omit = ["custom_components/clowder/hot_reload.py"]
 
 [tool.ruff]
 target-version = "py313"
